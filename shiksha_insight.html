@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shiksha Insight — District Learning Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#1B2A4A;
+    --ink-soft:#5B6B85;
+    --paper:#F6F3EC;
+    --paper-raised:#FFFFFF;
+    --marigold:#E2A23B;
+    --marigold-deep:#C9822A;
+    --terracotta:#B65332;
+    --terracotta-soft:#F1DED4;
+    --sage:#5B7B62;
+    --sage-soft:#E1EAE2;
+    --line:#DED8C8;
+    --shadow: 0 1px 2px rgba(27,42,74,0.06), 0 4px 16px rgba(27,42,74,0.05);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    letter-spacing:-0.01em;
+    color:var(--ink);
+  }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+  a{color:inherit;}
+  button{font-family:inherit;}
+
+  .app{ display:flex; min-height:100vh; }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    width:230px;
+    flex-shrink:0;
+    background:var(--ink);
+    color:#EDE7D8;
+    padding:28px 18px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:34px;
+    padding:0 6px;
+  }
+  .brand-mark{
+    width:34px;height:34px;border-radius:50%;
+    border:1.5px solid var(--marigold);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Fraunces',serif; font-weight:700; font-size:15px;
+    color:var(--marigold);
+    flex-shrink:0;
+  }
+  .brand-text .t1{ font-family:'Fraunces',serif; font-weight:600; font-size:16.5px; line-height:1.15; color:#fff;}
+  .brand-text .t2{ font-size:10.5px; color:#9FB0C9; letter-spacing:.04em; text-transform:uppercase; margin-top:2px;}
+
+  .nav-item{
+    display:flex; align-items:center; gap:11px;
+    padding:10px 12px;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:14px;
+    color:#C7CEDD;
+    transition:background .15s ease, color .15s ease;
+    border-left:2px solid transparent;
+  }
+  .nav-item .num{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:#6E7C99; width:16px; }
+  .nav-item:hover{ background:rgba(255,255,255,0.045); color:#fff; }
+  .nav-item.active{ background:rgba(226,162,59,0.12); color:#fff; border-left:2px solid var(--marigold); }
+  .nav-item.active .num{ color:var(--marigold); }
+
+  .sidebar-footer{
+    margin-top:auto;
+    padding:12px 12px 0 12px;
+    border-top:1px solid rgba(255,255,255,0.08);
+    font-size:11px;
+    color:#6E7C99;
+    line-height:1.5;
+  }
+
+  /* ---------- Main ---------- */
+  .main{ flex:1; padding:38px 46px 60px 46px; max-width:1180px; }
+  .topline{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;}
+  .eyebrow{ font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--marigold-deep); font-weight:600; margin-bottom:8px;}
+  .page-title{ font-size:29px; margin:0 0 8px 0; }
+  .page-sub{ color:var(--ink-soft); font-size:14.5px; max-width:640px; line-height:1.55; margin-bottom:30px;}
+
+  .role-pill{
+    font-size:12px; color:var(--ink-soft); background:var(--paper-raised);
+    border:1px solid var(--line); padding:6px 12px; border-radius:20px;
+    white-space:nowrap;
+  }
+
+  .screen{ display:none; animation:fade .35s ease; }
+  .screen.active{ display:block; }
+  @keyframes fade{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+
+  .grid{ display:grid; gap:18px; }
+  .grid-4{ grid-template-columns:repeat(4,1fr); }
+  .grid-3{ grid-template-columns:repeat(3,1fr); }
+  .grid-2{ grid-template-columns:1.4fr 1fr; }
+
+  .card{
+    background:var(--paper-raised);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:20px 22px;
+    box-shadow:var(--shadow);
+  }
+  .stat-card .label{ font-size:12px; color:var(--ink-soft); margin-bottom:10px; }
+  .stat-card .value{ font-family:'Fraunces',serif; font-size:32px; font-weight:600; line-height:1;}
+  .stat-card .value .unit{ font-size:16px; color:var(--ink-soft); font-weight:400;}
+  .stat-card .delta{ font-size:12px; margin-top:9px; display:flex; align-items:center; gap:5px;}
+  .delta.up{ color:var(--sage); } .delta.down{ color:var(--terracotta); } .delta.flat{ color:var(--ink-soft); }
+
+  .section-title{ font-size:15.5px; margin:0 0 4px 0; }
+  .section-note{ font-size:12.5px; color:var(--ink-soft); margin-bottom:16px; line-height:1.5;}
+
+  .chart-wrap{ height:260px; }
+
+  /* ---------- Ring gauge (signature element) ---------- */
+  .ring{ position:relative; width:46px; height:46px; flex-shrink:0; }
+  .ring svg{ transform:rotate(-90deg); }
+  .ring .bg{ fill:none; stroke:var(--line); stroke-width:5; }
+  .ring .fg{ fill:none; stroke-width:5; stroke-linecap:round; transition:stroke-dashoffset .6s ease; }
+  .ring .rlabel{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono',monospace; font-size:10px; font-weight:600; color:var(--ink);
+  }
+
+  /* ---------- Benchmarking table ---------- */
+  .bench-table{ width:100%; border-collapse:collapse; }
+  .bench-table th{
+    text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+    color:var(--ink-soft); font-weight:600; padding:0 12px 10px 12px; border-bottom:1px solid var(--line);
+    cursor:pointer; user-select:none;
+  }
+  .bench-table th:hover{ color:var(--ink); }
+  .bench-table td{ padding:13px 12px; border-bottom:1px solid var(--line); font-size:13.5px; vertical-align:middle;}
+  .bench-row{ cursor:pointer; transition:background .12s ease; }
+  .bench-row:hover{ background:#FBF8F1; }
+  .bench-row.selected{ background:var(--sage-soft); }
+  .state-name{ font-weight:600; }
+  .band-tag{ font-size:11px; padding:3px 9px; border-radius:20px; font-family:'IBM Plex Mono',monospace; display:inline-block; }
+  .band-high{ background:var(--sage-soft); color:var(--sage); }
+  .band-mid{ background:#FCEFD8; color:var(--marigold-deep); }
+  .band-low{ background:var(--terracotta-soft); color:var(--terracotta); }
+
+  .detail-panel{ min-height:100%; }
+  .detail-empty{ color:var(--ink-soft); font-size:13.5px; text-align:center; padding:50px 20px; line-height:1.6;}
+  .detail-empty .glyph{ font-size:26px; margin-bottom:10px; }
+
+  /* ---------- Priority queue ---------- */
+  .rule-box{
+    background:#FBF8F1; border:1px dashed var(--marigold-deep); border-radius:10px;
+    padding:14px 18px; font-size:12.5px; color:var(--ink); margin-bottom:22px; line-height:1.6;
+  }
+  .rule-box b{ color:var(--marigold-deep); }
+  .slider-row{ display:flex; align-items:center; gap:16px; margin-bottom:24px; }
+  .slider-row input[type=range]{ flex:1; accent-color:var(--terracotta); }
+  .slider-val{ font-family:'IBM Plex Mono',monospace; font-size:13px; background:var(--ink); color:#fff; padding:5px 12px; border-radius:6px; min-width:46px; text-align:center;}
+  .queue-list{ display:flex; flex-direction:column; gap:9px; }
+  .queue-item{
+    display:flex; align-items:center; gap:14px;
+    background:var(--paper-raised); border:1px solid var(--line); border-radius:10px; padding:13px 16px;
+  }
+  .queue-item.flagged{ border-left:3px solid var(--terracotta); }
+  .queue-item.stable{ border-left:3px solid var(--sage); opacity:0.72; }
+  .queue-badge{ font-size:10.5px; font-family:'IBM Plex Mono',monospace; padding:3px 9px; border-radius:5px; text-transform:uppercase; letter-spacing:.03em;}
+  .queue-badge.flagged{ background:var(--terracotta-soft); color:var(--terracotta); }
+  .queue-badge.stable{ background:var(--sage-soft); color:var(--sage); }
+
+  /* ---------- Repository ---------- */
+  .repo-item{
+    background:var(--paper-raised); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:12px;
+  }
+  .repo-tag{ font-size:10.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--marigold-deep); font-weight:600; margin-bottom:6px;}
+  .repo-title{ font-weight:600; font-size:14.5px; margin-bottom:4px; }
+  .repo-meta{ font-size:12px; color:var(--ink-soft); }
+  .sample-flag{ font-size:10px; background:var(--paper); border:1px solid var(--line); color:var(--ink-soft); padding:2px 8px; border-radius:20px; margin-left:8px;}
+
+  .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;}
+  .form-grid label{ font-size:11.5px; color:var(--ink-soft); display:block; margin-bottom:5px; }
+  .form-grid input, .form-grid select, textarea{
+    width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:7px;
+    font-family:inherit; font-size:13px; background:var(--paper); color:var(--ink);
+  }
+  textarea{ resize:vertical; min-height:56px; }
+  .btn{
+    background:var(--ink); color:#fff; border:none; padding:10px 18px; border-radius:8px;
+    font-size:13px; font-weight:500; cursor:pointer; transition:background .15s ease;
+  }
+  .btn:hover{ background:#132038; }
+  .btn.secondary{ background:transparent; color:var(--ink); border:1px solid var(--line); }
+
+  .empty-state{
+    text-align:center; padding:34px 20px; color:var(--ink-soft); font-size:13px;
+    border:1.5px dashed var(--line); border-radius:12px; margin-bottom:16px; line-height:1.6;
+  }
+
+  .roadmap-strip{ display:flex; gap:14px; margin-top:10px; }
+  .roadmap-card{
+    flex:1; background:var(--paper-raised); border:1px solid var(--line); border-radius:10px; padding:14px 16px;
+  }
+  .roadmap-card .tag{ font-size:10px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft); background:var(--paper); border:1px solid var(--line); padding:2px 8px; border-radius:20px; display:inline-block; margin-bottom:8px;}
+  .roadmap-card p{ font-size:12.5px; color:var(--ink-soft); line-height:1.5; margin:0;}
+  .roadmap-card h4{ font-size:13.5px; margin:0 0 6px 0; font-family:'IBM Plex Sans',sans-serif; font-weight:600;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <div class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">शि</div>
+      <div class="brand-text">
+        <div class="t1">Shiksha Insight</div>
+        <div class="t2">District Intelligence</div>
+      </div>
+    </div>
+    <div class="nav-item active" data-screen="dashboard"><span class="num">01</span>Dashboard</div>
+    <div class="nav-item" data-screen="benchmark"><span class="num">02</span>District Benchmarking</div>
+    <div class="nav-item" data-screen="priority"><span class="num">03</span>Priority Queue</div>
+    <div class="nav-item" data-screen="repo"><span class="num">04</span>Intervention Repository</div>
+    <div class="sidebar-footer">
+      Built on ASER 2018 / 2022 / 2024<br>rural household survey data.
+    </div>
+  </div>
+
+  <!-- ============ MAIN ============ -->
+  <div class="main">
+
+    <!-- ===== SCREEN 1: DASHBOARD ===== -->
+    <div class="screen active" id="screen-dashboard">
+      <div class="topline">
+        <div>
+          <div class="eyebrow">National Overview</div>
+          <h1 class="page-title">Good morning. Here's where learning stands.</h1>
+        </div>
+        <div class="role-pill">Viewing as: District Education Officer</div>
+      </div>
+      <p class="page-sub">Reading levels are recovering nationally after the 2022 dip — but the recovery is deeply uneven across states, and even by Std VIII, a third of children in government schools still read below a basic threshold.</p>
+
+      <div class="grid grid-4" style="margin-bottom:20px;">
+        <div class="card stat-card">
+          <div class="label">Std III reading level, 2024</div>
+          <div class="value">23.4<span class="unit">%</span></div>
+          <div class="delta up">↑ 7.1pp since 2022 dip</div>
+        </div>
+        <div class="card stat-card">
+          <div class="label">Std VIII (govt) still below basic reading</div>
+          <div class="value">32.5<span class="unit">%</span></div>
+          <div class="delta down">≈ 1 in 3 students</div>
+        </div>
+        <div class="card stat-card">
+          <div class="label">Bihar Std III improvement, '22→'24</div>
+          <div class="value">4–5.9<span class="unit">pp</span></div>
+          <div class="delta flat">Lowest improvement band</div>
+        </div>
+        <div class="card stat-card">
+          <div class="label">Uttar Pradesh, same period</div>
+          <div class="value">10+<span class="unit">pp</span></div>
+          <div class="delta up">Highest improvement band</div>
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="section-title">Std III reading — national trend, all schools</div>
+          <div class="section-note">% of Std III children who can read at least a Std II level text.</div>
+          <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="section-title">Why this matters right now</div>
+          <div class="section-note" style="margin-bottom:14px;">Three things worth noticing this week —</div>
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div>
+              <div style="font-weight:600; font-size:13px; margin-bottom:3px;">Government vs private gap persists</div>
+              <div style="font-size:12.5px; color:var(--ink-soft); line-height:1.5;">Std V government schools trail private schools by 15+ points, in every year measured.</div>
+            </div>
+            <div>
+              <div style="font-weight:600; font-size:13px; margin-bottom:3px;">Recovery is uneven by geography</div>
+              <div style="font-size:12.5px; color:var(--ink-soft); line-height:1.5;">Some states more than doubled their improvement rate compared to others starting from a similar position.</div>
+            </div>
+            <div>
+              <div style="font-weight:600; font-size:13px; margin-bottom:3px;">ASER only reports every two years</div>
+              <div style="font-size:12.5px; color:var(--ink-soft); line-height:1.5;">By the time this data is public, the situation on the ground has already moved on.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SCREEN 2: BENCHMARKING ===== -->
+    <div class="screen" id="screen-benchmark">
+      <div class="eyebrow">District Benchmarking</div>
+      <h1 class="page-title">See who improved — and who didn't</h1>
+      <p class="page-sub">Ranks states by their Std III reading improvement, 2022→2024 (government schools). Click any row to compare it against Uttar Pradesh, the strongest mover in this dataset.</p>
+
+      <div class="grid" style="grid-template-columns:1.5fr 1fr; align-items:start;">
+        <div class="card">
+          <div class="section-title">Ranked by improvement</div>
+          <div class="section-note">Click column headers to sort. Click a row to open its comparison.</div>
+          <table class="bench-table">
+            <thead>
+              <tr>
+                <th onclick="sortBench('state')">State</th>
+                <th onclick="sortBench('band')">Improvement Band</th>
+                <th onclick="sortBench('proxy')">Relative Score</th>
+              </tr>
+            </thead>
+            <tbody id="benchBody"></tbody>
+          </table>
+        </div>
+        <div class="card detail-panel" id="benchDetail">
+          <div class="detail-empty">
+            <div class="glyph">◎</div>
+            Select a state on the left to see its comparison against Uttar Pradesh.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SCREEN 3: PRIORITY QUEUE ===== -->
+    <div class="screen" id="screen-priority">
+      <div class="eyebrow">Priority Queue</div>
+      <h1 class="page-title">Which states need attention first</h1>
+      <p class="page-sub">A ranked action list, generated by a transparent rule — not a black box.</p>
+
+      <div class="rule-box">
+        <b>Rule:</b> flag a state as Priority if its Std III reading improvement (2022→2024) falls <b>below</b> the threshold you set below. This is a simple, adjustable threshold rule — not a machine learning model — so you can see and defend exactly why any state is flagged.
+      </div>
+
+      <div class="card" style="margin-bottom:22px;">
+        <div class="section-title">Set your threshold</div>
+        <div class="section-note">Improvement score: 4–5.9pp band ≈ 5, 6–9.9pp band ≈ 8, 10+pp band ≈ 12.</div>
+        <div class="slider-row">
+          <input type="range" min="5" max="12" step="1" value="8" id="thresholdSlider" oninput="updateQueue(this.value)">
+          <div class="slider-val" id="thresholdVal">8</div>
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="grid-template-columns:1fr;">
+        <div class="card">
+          <div class="section-title">Result — <span id="flaggedCount">0</span> states flagged</div>
+          <div class="section-note">Recalculates instantly as you move the slider above.</div>
+          <div class="queue-list" id="queueList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SCREEN 4: REPOSITORY ===== -->
+    <div class="screen" id="screen-repo">
+      <div class="eyebrow">Intervention Repository</div>
+      <h1 class="page-title">What actually worked, in one place</h1>
+      <p class="page-sub">A shared log of interventions districts have tried, so no district has to rediscover what a similar one already learned.</p>
+
+      <div class="empty-state">
+        This repository is a pilot shell. It ships with one placeholder entry below, clearly marked as a sample — real entries would be submitted and verified by district officers, not generated by this tool.
+      </div>
+
+      <div id="repoList"></div>
+
+      <div class="card" style="margin-top:22px;">
+        <div class="section-title">Log a new intervention</div>
+        <div class="section-note">This form is fully working — entries you add appear above immediately.</div>
+        <div class="form-grid">
+          <div>
+            <label>District</label>
+            <input type="text" id="repoDistrict" placeholder="e.g. Patna">
+          </div>
+          <div>
+            <label>Intervention type</label>
+            <select id="repoType">
+              <option>Teacher training</option>
+              <option>Reading campaign</option>
+              <option>Extra library hours</option>
+              <option>Community volunteer program</option>
+              <option>Monthly assessment cycle</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-bottom:12px;">
+          <label style="font-size:11.5px; color:var(--ink-soft); display:block; margin-bottom:5px;">Notes</label>
+          <textarea id="repoNotes" placeholder="What was done, and what changed?"></textarea>
+        </div>
+        <button class="btn" onclick="addIntervention()">Add to repository</button>
+      </div>
+
+      <div style="margin-top:30px;">
+        <div class="section-title">Where AI fits — roadmap, not built</div>
+        <div class="section-note">Named honestly as future work. Each item states its actual input data and output, not a vague promise.</div>
+        <div class="roadmap-strip">
+          <div class="roadmap-card">
+            <span class="tag">Future</span>
+            <h4>Similarity matching</h4>
+            <p>Scores districts by starting reading level, rural/urban mix, and teacher ratio, then surfaces interventions from the 3 closest higher-performing districts.</p>
+          </div>
+          <div class="roadmap-card">
+            <span class="tag">Future</span>
+            <h4>Early-decline flagging</h4>
+            <p>Once monthly school data exists, flags districts likely to stagnate before the next ASER cycle — a leading indicator, not a lagging one.</p>
+          </div>
+          <div class="roadmap-card">
+            <span class="tag">Future</span>
+            <h4>Report auto-structuring</h4>
+            <p>Converts a principal's free-text monthly update into structured repository fields, instead of manual data entry.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ---------------- DATA (from ASER_Product_Dataset.xlsx) ----------------
+const trendYears = [2018, 2022, 2024];
+const trendStdIII = [20.9, 16.3, 23.4];
+const trendUP = [12.3, 16.4, 27.9];
+
+const stateData = [
+  { state:"Bihar", band:"4-5.9 pp increase", proxy:5 },
+  { state:"West Bengal", band:"6-9.9 pp increase", proxy:8 },
+  { state:"Jharkhand", band:"6-9.9 pp increase", proxy:8 },
+  { state:"Himachal Pradesh", band:"10+ pp increase", proxy:12 },
+  { state:"Uttarakhand", band:"10+ pp increase", proxy:12 },
+  { state:"Kerala", band:"10+ pp increase", proxy:12 },
+  { state:"Uttar Pradesh", band:"10+ pp increase", proxy:12 },
+  { state:"Haryana", band:"10+ pp increase", proxy:12 },
+  { state:"Odisha", band:"10+ pp increase", proxy:12 },
+  { state:"Maharashtra", band:"10+ pp increase", proxy:12 },
+];
+
+let benchSort = { key:"proxy", dir:1 };
+
+// ---------------- NAV ----------------
+document.querySelectorAll(".nav-item").forEach(item=>{
+  item.addEventListener("click", ()=>{
+    document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+    document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+    item.classList.add("active");
+    document.getElementById("screen-"+item.dataset.screen).classList.add("active");
+  });
+});
+
+// ---------------- CHART ----------------
+const ctx = document.getElementById('trendChart').getContext('2d');
+new Chart(ctx, {
+  type:'line',
+  data:{
+    labels:trendYears,
+    datasets:[
+      {
+        label:'All India',
+        data:trendStdIII,
+        borderColor:'#1B2A4A',
+        backgroundColor:'rgba(27,42,74,0.06)',
+        borderWidth:2.5,
+        tension:0.3,
+        pointRadius:4,
+        pointBackgroundColor:'#1B2A4A',
+        fill:true,
+      },
+      {
+        label:'Uttar Pradesh',
+        data:trendUP,
+        borderColor:'#E2A23B',
+        backgroundColor:'rgba(226,162,59,0.08)',
+        borderWidth:2.5,
+        tension:0.3,
+        pointRadius:4,
+        pointBackgroundColor:'#E2A23B',
+        fill:true,
+      }
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ position:'bottom', labels:{ font:{ family:'IBM Plex Sans', size:11.5 }, color:'#5B6B85', usePointStyle:true, boxWidth:7 } } },
+    scales:{
+      y:{ ticks:{ callback:v=>v+'%', font:{family:'IBM Plex Mono', size:10.5}, color:'#5B6B85' }, grid:{ color:'#EDE7D8' } },
+      x:{ ticks:{ font:{family:'IBM Plex Mono', size:10.5}, color:'#5B6B85' }, grid:{ display:false } }
+    }
+  }
+});
+
+// ---------------- RING GAUGE ----------------
+function ringSVG(proxy, color){
+  const pct = proxy/12;
+  const r = 18, c = 2*Math.PI*r;
+  const offset = c * (1-pct);
+  return `<div class="ring">
+    <svg width="46" height="46" viewBox="0 0 46 46">
+      <circle class="bg" cx="23" cy="23" r="${r}"></circle>
+      <circle class="fg" cx="23" cy="23" r="${r}" stroke="${color}" stroke-dasharray="${c}" stroke-dashoffset="${offset}"></circle>
+    </svg>
+    <div class="rlabel">${proxy}</div>
+  </div>`;
+}
+function bandClass(band){
+  if(band.startsWith("10")) return {cls:"band-high", color:"#5B7B62"};
+  if(band.startsWith("6")) return {cls:"band-mid", color:"#E2A23B"};
+  return {cls:"band-low", color:"#B65332"};
+}
+
+// ---------------- BENCHMARK TABLE ----------------
+function renderBench(){
+  const sorted = [...stateData].sort((a,b)=>{
+    if(a[benchSort.key] < b[benchSort.key]) return -1*benchSort.dir;
+    if(a[benchSort.key] > b[benchSort.key]) return 1*benchSort.dir;
+    return 0;
+  });
+  const body = document.getElementById("benchBody");
+  body.innerHTML = sorted.map(s=>{
+    const bc = bandClass(s.band);
+    return `<tr class="bench-row" onclick="showDetail('${s.state}')">
+      <td class="state-name">${s.state}</td>
+      <td><span class="band-tag ${bc.cls}">${s.band}</span></td>
+      <td>${ringSVG(s.proxy, bc.color)}</td>
+    </tr>`;
+  }).join("");
+}
+function sortBench(key){
+  if(benchSort.key===key){ benchSort.dir *= -1; } else { benchSort.key = key; benchSort.dir = -1; }
+  renderBench();
+}
+function showDetail(stateName){
+  const s = stateData.find(d=>d.state===stateName);
+  const up = stateData.find(d=>d.state==="Uttar Pradesh");
+  const panel = document.getElementById("benchDetail");
+  document.querySelectorAll(".bench-row").forEach(r=>r.classList.remove("selected"));
+  const idx = [...document.querySelectorAll(".bench-row")].find(r=>r.textContent.includes(stateName));
+  if(idx) idx.classList.add("selected");
+
+  if(stateName==="Uttar Pradesh"){
+    panel.innerHTML = `
+      <div class="section-title">Uttar Pradesh — full time series</div>
+      <div class="section-note">One of two states in this dataset with a precise year-by-year number (not just a band).</div>
+      <div style="display:flex; gap:18px; margin-top:14px;">
+        ${trendYears.map((y,i)=>`
+          <div style="text-align:center;">
+            <div class="mono" style="font-size:11px; color:var(--ink-soft);">${y}</div>
+            <div style="font-family:'Fraunces',serif; font-size:22px; font-weight:600; margin-top:4px;">${trendUP[i]}%</div>
+          </div>`).join("")}
+      </div>
+      <div style="font-size:12.5px; color:var(--ink-soft); margin-top:16px; line-height:1.6;">
+        UP's Std III reading level more than doubled between 2018 and 2024 — the sharpest sustained rise in this dataset.
+      </div>`;
+    return;
+  }
+  const bc = bandClass(s.band);
+  panel.innerHTML = `
+    <div class="section-title">${s.state} vs Uttar Pradesh</div>
+    <div class="section-note">${s.state} started from a comparable position to UP but moved less.</div>
+    <div style="display:flex; align-items:center; gap:16px; margin:18px 0;">
+      ${ringSVG(s.proxy, bc.color)}
+      <div>
+        <div style="font-weight:600; font-size:13.5px;">${s.state}</div>
+        <div style="font-size:12px; color:var(--ink-soft);">${s.band}</div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:16px; margin-bottom:18px;">
+      ${ringSVG(up.proxy, "#5B7B62")}
+      <div>
+        <div style="font-weight:600; font-size:13.5px;">Uttar Pradesh</div>
+        <div style="font-size:12px; color:var(--ink-soft);">${up.band}</div>
+      </div>
+    </div>
+    <div style="font-size:12.5px; color:var(--ink-soft); line-height:1.6; padding-top:12px; border-top:1px solid var(--line);">
+      Detailed year-by-year figures for ${s.state} are not yet in this pilot dataset — next step is pulling its individual ASER state report to fill this in.
+    </div>`;
+}
+
+// ---------------- PRIORITY QUEUE ----------------
+function updateQueue(threshold){
+  document.getElementById("thresholdVal").innerText = threshold;
+  const list = document.getElementById("queueList");
+  const sorted = [...stateData].sort((a,b)=>a.proxy-b.proxy);
+  let flagged = 0;
+  list.innerHTML = sorted.map(s=>{
+    const isFlagged = s.proxy < threshold;
+    if(isFlagged) flagged++;
+    return `<div class="queue-item ${isFlagged?'flagged':'stable'}">
+      <span class="queue-badge ${isFlagged?'flagged':'stable'}">${isFlagged?'Priority':'Stable'}</span>
+      <span style="font-weight:600; font-size:13.5px; flex:1;">${s.state}</span>
+      <span class="mono" style="font-size:12px; color:var(--ink-soft);">score ${s.proxy} · ${s.band}</span>
+    </div>`;
+  }).join("");
+  document.getElementById("flaggedCount").innerText = flagged;
+}
+
+// ---------------- REPOSITORY ----------------
+let interventions = [
+  { district:"Sample District (UP)", type:"Reading campaign", notes:"Weekly community reading sessions paired with monthly progress checks — cited alongside UP's broader improvement.", sample:true }
+];
+function renderRepo(){
+  document.getElementById("repoList").innerHTML = interventions.map(i=>`
+    <div class="repo-item">
+      <div class="repo-tag">${i.type}</div>
+      <div class="repo-title">${i.district} ${i.sample?'<span class="sample-flag">Sample placeholder</span>':''}</div>
+      <div class="repo-meta">${i.notes}</div>
+    </div>`).join("");
+}
+function addIntervention(){
+  const district = document.getElementById("repoDistrict").value.trim();
+  const type = document.getElementById("repoType").value;
+  const notes = document.getElementById("repoNotes").value.trim();
+  if(!district || !notes){ alert("Add a district name and notes before submitting."); return; }
+  interventions.unshift({district, type, notes, sample:false});
+  document.getElementById("repoDistrict").value = "";
+  document.getElementById("repoNotes").value = "";
+  renderRepo();
+}
+
+// ---------------- INIT ----------------
+renderBench();
+updateQueue(8);
+renderRepo();
+</script>
+</body>
+</html>
